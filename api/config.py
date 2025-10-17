@@ -16,8 +16,9 @@ class Settings(BaseSettings):
 
     # API settings
     PROXY_URL: str = os.getenv("PROXY_URL", "https://chat.z.ai")
+    REQUEST_TIMEOUT: int = int(os.getenv("REQUEST_TIMEOUT", "300"))
 
-    # Headers
+    # Headers template (will be copied per request to avoid mutation)
     HEADERS: Dict[str, str] = {
         "Accept": "*/*",
         "Accept-Language": "zh-CN",
