@@ -35,20 +35,17 @@ async def chat_completions(request: Request, chat_request: ChatRequest):
     logger.info("Entering chat_completions route")
     # logger.info(f"Received request: {chat_request}")
     ## 获取header中的Authorization
-    access_token = (
-        request.headers.get("Authorization").split(" ")[-1]
-        if request.headers.get("Authorization")
-        else None
-    )
-    if access_token:
-        logger.info(f"Access Token: {access_token}")
-    else:
+    auth_header = request.headers.get("Authorization")
+    if not auth_header:
         logger.info("No Access Token provided")
         return Response(
             status_code=401,
             content=json.dumps({"message": "Unauthorized: Access token is missing"}),
             media_type="application/json",
         )
+    
+    access_token = auth_header.split(" ")[-1] if " " in auth_header else auth_header
+    logger.info("Access token received")
     logger.info(f"Received chat completion request for model: {chat_request.model}")
 
     if chat_request.model not in [model["id"] for model in ALLOWED_MODELS]:

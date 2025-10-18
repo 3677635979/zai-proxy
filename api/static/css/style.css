@@ -1,0 +1,227 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1f3352, #1e1e2f);
+    color: #f5f7ff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+}
+
+header {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 30px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+header h1 {
+    font-size: 2.2rem;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #cbd8ff;
+}
+
+.main-content {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 600px;
+}
+
+.config-panel {
+    background: rgba(0, 0, 0, 0.25);
+    padding: 25px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.config-panel h2 {
+    margin-bottom: 20px;
+    font-size: 1.4rem;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select,
+textarea {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f2f6ff;
+    outline: none;
+    transition: background 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+textarea:focus {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.chat-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 25px;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    margin-bottom: 20px;
+}
+
+.message {
+    margin-bottom: 18px;
+    display: flex;
+}
+
+.message .message-content {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 16px 18px;
+    border-radius: 15px;
+    line-height: 1.6;
+    width: 100%;
+    border-left: 4px solid transparent;
+    transition: transform 0.2s ease;
+}
+
+.message.user .message-content {
+    background: rgba(116, 206, 255, 0.15);
+    border-left-color: #74ceff;
+}
+
+.message.assistant .message-content {
+    background: rgba(144, 238, 144, 0.15);
+    border-left-color: #90ee90;
+}
+
+.message.system .message-content {
+    background: rgba(255, 255, 255, 0.08);
+    border-left-color: #ffd369;
+}
+
+.message.error .message-content {
+    background: rgba(255, 99, 71, 0.15);
+    border-left-color: #ff6347;
+}
+
+.message .message-content pre {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 15px;
+    overflow-x: auto;
+}
+
+.message .message-content code {
+    font-family: 'Fira Code', monospace;
+}
+
+.input-area {
+    display: flex;
+    gap: 12px;
+}
+
+textarea {
+    height: 110px;
+    resize: none;
+}
+
+.btn {
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #6a5acd, #7b68ee);
+    color: #fff;
+    min-width: 160px;
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+    width: 100%;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+footer {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 18px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.status-ok {
+    color: #90ee90;
+}
+
+.status-processing {
+    color: #ffd369;
+}
+
+.status-error {
+    color: #ff8767;
+}
+
+.thinking {
+    font-style: italic;
+    color: #ffd369;
+}
+
+@media (max-width: 960px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+
+    .config-panel {
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+}
