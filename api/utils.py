@@ -4,6 +4,7 @@ import time
 from typing import Any, Dict, Optional
 import uuid
 import httpx
+from fastapi import HTTPException
 
 from api.config import get_settings
 from api.models import ChatRequest
@@ -70,6 +71,15 @@ def message_to_dict(message):
         return {"role": message.role, "content": message.content}
 
 
+def _extract_content_for_signature(messages: list[dict[str, Any]]) -> str:
+    if not messages:
+        return ""
+    content = messages[-1].get("content", "")
+    if isinstance(content, str):
+        return content
+    return json.dumps(content, ensure_ascii=False)
+
+
 def getfeatures(model: str) -> Dict[str, bool]:
 
     features = {
@@ -99,10 +109,15 @@ def getfeatures(model: str) -> Dict[str, bool]:
 
 
 async def process_streaming_response(request: ChatRequest, access_token: str):
+    try:
+        mapped_model = settings.map_model(request.model)
+    except ValueError as e:
+        logger.error(f"Model mapping error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
 
     zai_data = {
         "stream": True,
-        "model": settings.MODELS_MAPPING.get(request.model),
+        "model": mapped_model,
         "messages": [message_to_dict(msg) for msg in request.messages],
         "chat_id": str(uuid.uuid4()),
         "id": str(uuid.uuid4()),
@@ -125,24 +140,24 @@ async def process_streaming_response(request: ChatRequest, access_token: str):
         user_id=params["user_id"],
     )
 
-    t = zai_data["messages"][-1]["content"]
+    t = _extract_content_for_signature(zai_data["messages"])
     signature_data = generate_signature(e, t)
     params["signature_timestamp"] = str(signature_data["timestamp"])
-    settings.HEADERS["Authorization"] = f"Bearer {access_token}"
-    settings.HEADERS["X-Signature"] = signature_data["signature"]
-    async with httpx.AsyncClient() as client:
+    headers = settings.build_headers(access_token, signature_data["signature"])
+    async with httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT) as client:
         try:
             async with client.stream(
                 "POST",
                 f"{BASE_URL}/api/chat/completions",
-                headers=settings.HEADERS,
+                headers=headers,
                 params=params,
                 json=zai_data,
-                timeout=300,
+                timeout=settings.REQUEST_TIMEOUT,
             ) as response:
                 response.raise_for_status()
                 timestamp = int(datetime.now().timestamp())
                 async for line in response.aiter_lines():
+
                     if line:
                         # print(line)
                         if line.startswith("data:"):
@@ -197,36 +212,62 @@ async def process_streaming_response(request: ChatRequest, access_token: str):
 
         except httpx.HTTPStatusError as e:
             logger.error(f"HTTP error occurred: {e}")
+            status_code = e.response.status_code if e.response else 500
+            detail = e.response.text if e.response else str(e)
+            raise HTTPException(status_code=status_code, detail=detail)
         except httpx.RequestError as e:
             logger.error(f"Error occurred during request: {e}")
+            raise HTTPException(status_code=502, detail="Upstream request failed")
 
 
 async def process_non_streaming_response(request: ChatRequest, access_token: str):
+    try:
+        mapped_model = settings.map_model(request.model)
+    except ValueError as e:
+        logger.error(f"Model mapping error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
     zai_data = {
         "stream": False,
-        "model": request.model,
+        "model": mapped_model,
         "messages": [message_to_dict(msg) for msg in request.messages],
-        "features": {
-            "image_generation": True,
-            "web_search": False,
-            "auto_web_search": True,
-            "preview_mode": True,
-            "flags": [],
-            "enable_thinking": True,
-        },
         "chat_id": str(uuid.uuid4()),
         "id": str(uuid.uuid4()),
     }
 
-    settings.HEADERS["Authorization"] = f"Bearer {access_token}"
+    features_dict = getfeatures(request.model)
+    zai_data["features"] = features_dict["features"]
+    if len(features_dict["mcp_servers"]) > 0:
+        zai_data["mcp_servers"] = features_dict["mcp_servers"]
+
+    params = {
+        "requestId": str(uuid.uuid4()),
+        "timestamp": str(int(time.time() * 1000)),
+        "user_id": str(uuid.uuid4()),
+    }
+
+    e = "requestId,{request_id},timestamp,{timestamp},user_id,{user_id}".format(
+        request_id=params["requestId"],
+        timestamp=int(params["timestamp"]),
+        user_id=params["user_id"],
+    )
+
+    t = _extract_content_for_signature(zai_data["messages"])
+    signature_data = generate_signature(e, t)
+    params["signature_timestamp"] = str(signature_data["timestamp"])
+    headers = settings.build_headers(access_token, signature_data["signature"])
+
     full_response = ""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT) as client:
         async with client.stream(
             method="POST",
             url=f"{BASE_URL}/api/chat/completions",
-            headers=settings.HEADERS,
+            headers=headers,
+            params=params,
             json=zai_data,
+            timeout=settings.REQUEST_TIMEOUT,
         ) as response:
+            response.raise_for_status()
             async for chunk in response.aiter_text():
                 full_response += chunk
     return {

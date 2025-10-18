@@ -1,9 +1,10 @@
 fastapi
 httpx
+jinja2
 pydantic
 pydantic_settings
 pyinstaller
 python-dotenv
-Requests
+requests
 starlette
-uvicorn
+uvicorn[standard]
