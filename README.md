@@ -10,6 +10,10 @@ blackbox 服务逆向接口，接口适配openai chat api。它使用 FastAPI �
 - 提供日志记录，便于调试和监控
 - 支持 `gpt-4o`,`gemini-1.5-pro-latest`,`claude-3-5-sonnet` 模型
 
+## 文档
+
+- [API 调用指南](docs/api.md)
+
 ## 设置和安装
 
 1. 克隆仓库
